@@ -6,6 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0c0f">
 <title>Digifant Monitor</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;500;700&display=swap');
@@ -22,8 +23,8 @@
   --purple:   #b388ff;
   --text:     #cdd6e8;
   --muted:    #4a5568;
-  --font-mono: 'Share Tech Mono', monospace;
-  --font-ui:   'Barlow Condensed', sans-serif;
+  --font-mono: 'Share Tech Mono', ui-monospace, monospace;
+  --font-ui:   'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -36,6 +37,8 @@ html, body {
   overflow: hidden;
 }
 
+body { display: flex; flex-direction: column; }
+
 /* ── HEADER ── */
 #header {
   display: flex;
@@ -47,8 +50,8 @@ html, body {
   height: 44px;
   flex-shrink: 0;
 }
-
 #header h1 {
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -56,10 +59,8 @@ html, body {
   color: var(--accent);
   font-family: var(--font-mono);
 }
-
 .hdr-right { display: flex; align-items: center; gap: 8px; }
 
-/* Pill BLE (izquierda del header) */
 .ble-pill {
   display: flex; align-items: center; gap: 5px;
   padding: 3px 9px;
@@ -69,51 +70,29 @@ html, body {
   font-family: var(--font-mono);
   background: var(--dim);
   white-space: nowrap;
+  max-width: 150px;
+  overflow: hidden;
 }
+#statusTxt { overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink:0; }
 .dot.on   { background: var(--green);  box-shadow: 0 0 5px var(--green); }
 .dot.err  { background: var(--red); }
 .dot.wait { background: var(--amber);  animation: blink 1s infinite; }
-
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
 
-/* Indicadores de estado (emojis) en el header */
 .hdr-indicators { display: flex; align-items: center; gap: 4px; }
-
 .ind {
   position: relative;
   font-size: 18px;
   line-height: 1;
   cursor: default;
-  opacity: 0.22;          /* apagado por defecto */
+  opacity: 0.22;
   transition: opacity .3s, filter .3s;
   filter: grayscale(1);
 }
-.ind.active {
-  opacity: 1;
-  filter: none;
-}
+.ind.active { opacity: 1; filter: none; }
 .ind.pulse { animation: indpulse 1.2s ease-in-out infinite; }
 @keyframes indpulse { 0%,100%{opacity:1} 50%{opacity:.45} }
-
-/* Tooltip nativo al hacer hover/tap largo */
-.ind[title]:hover::after {
-  content: attr(title);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1c2333;
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-family: var(--font-ui);
-  font-size: 11px;
-  white-space: nowrap;
-  padding: 4px 8px;
-  border-radius: 6px;
-  pointer-events: none;
-  z-index: 99;
-}
 
 #btnConnect {
   font-family: var(--font-mono);
@@ -128,190 +107,16 @@ html, body {
 }
 #btnConnect:hover { background: rgba(0,212,255,.1); }
 #btnConnect.disc  { border-color: var(--red); color: var(--red); }
-#btnConnect.disc:hover { background: rgba(255,61,61,.1); }
-
-/* ── LAYOUT ── */
-#app {
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 44px - 20px);
+#btnConnect:disabled { opacity: .4; cursor: default; }
+@media (max-width: 480px) {
+  #header { padding: 6px 8px; }
+  #header h1 { font-size: 13px; letter-spacing: 1px; }
+  .hdr-right { gap: 5px; }
+  .hdr-indicators { gap: 2px; }
+  .ind { font-size: 15px; }
+  .ble-pill { max-width: 92px; padding: 3px 6px; }
+  #btnConnect { padding: 5px 8px; font-size: 11px; }
 }
-
-/* Tabs */
-#tabs {
-  display: flex;
-  border-bottom: 1px solid var(--border);
-  background: var(--panel);
-  flex-shrink: 0;
-}
-
-.tab {
-  flex: 1;
-  padding: 8px 4px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--muted);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: all .2s;
-  font-family: var(--font-ui);
-}
-.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
-
-/* Panels */
-.panel { display: none; flex: 1; overflow: hidden; }
-.panel.active { display: flex; flex-direction: column; }
-
-/* ── GAUGES PANEL ── */
-#pGauges {
-  padding: 8px;
-  overflow-y: auto;
-  flex-wrap: wrap;
-  flex-direction: row;
-  align-content: flex-start;
-  gap: 8px;
-}
-
-.gauge-wrap {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 6px 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-  flex: 0 0 calc(33.33% - 6px);
-}
-
-@media (max-width: 600px) {
-  .gauge-wrap { flex: 0 0 calc(50% - 4px); }
-}
-
-.gauge-label {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: #ffffff;
-  margin-bottom: 2px;
-  font-family: var(--font-ui);
-}
-
-.gauge-canvas { display: block; }
-
-.gauge-val {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  color: var(--accent);
-  margin-top: -4px;
-  letter-spacing: -0.5px;
-}
-
-.gauge-unit {
-  font-size: 9px;
-  color: #ffffff;
-  margin-top: 1px;
-  font-family: var(--font-ui);
-}
-
-/* ── FLAGS PANEL ── */
-#pFlags {
-  padding: 12px;
-  overflow-y: auto;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.flags-header {
-  font-size: 12px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 8px;
-  font-family: var(--font-mono);
-}
-
-.flags-byte {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-
-.bit-box {
-  flex: 1;
-  aspect-ratio: 1;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 700;
-  background: var(--dim);
-  color: var(--muted);
-  transition: all .3s;
-}
-.bit-box.set { background: rgba(255,171,0,.15); border-color: var(--amber); color: var(--amber); }
-
-.flag-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--dim);
-  transition: all .3s;
-}
-.flag-row.active { border-color: var(--amber); background: rgba(255,171,0,.07); }
-.flag-row.ok-row { border-color: var(--green); background: rgba(0,230,118,.07); }
-
-.flag-bit-indicator {
-  width: 28px; height: 28px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-  color: var(--muted);
-}
-.flag-bit-indicator.set { background: var(--amber); color: #000; border-color: var(--amber); font-weight: 700; }
-
-.flag-text { font-size: 13px; font-weight: 500; line-height: 1.3; }
-.flag-text small { display: block; font-size: 10px; color: var(--muted); font-weight: 300; margin-top: 2px; }
-
-/* ── FAULTS PANEL ── */
-#pFaults {
-  padding: 12px;
-  overflow-y: auto;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.no-faults {
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--green);
-  font-size: 15px;
-  font-family: var(--font-mono);
-  letter-spacing: 2px;
-}
-.no-faults::before { content: "✓ "; }
-
-.fault-card {
-  background: rgba(255,61,61,.07);
-  border: 1px solid rgba(255,61,61,.3);
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-.fault-code { font-family: var(--font-mono); font-size: 13px; color: var(--red); font-weight: 700; }
-.fault-desc { font-size: 12px; color: var(--text); margin-top: 4px; line-height: 1.4; }
-.fault-elab { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: var(--font-mono); }
 
 /* ── KWP STATUS STRIP ── */
 #kwpStrip {
@@ -326,30 +131,125 @@ html, body {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
   transition: color .3s, background .3s;
 }
+#kwpStripTxt { overflow: hidden; text-overflow: ellipsis; }
 #kwpStrip.ks-busy   { color: var(--amber); }
 #kwpStrip.ks-ok     { color: var(--green); background: rgba(0,230,118,.04); }
 #kwpStrip.ks-err    { color: var(--red);   background: rgba(255,61,61,.04); }
-#kwpDot {
-  width: 5px; height: 5px; border-radius: 50%;
-  background: var(--muted); flex-shrink: 0;
-  transition: background .3s;
-}
+#kwpStrip.ks-sleep  { color: var(--purple); background: rgba(179,136,255,.05); }
+#kwpDot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); flex-shrink: 0; transition: background .3s; }
 #kwpStrip.ks-busy  #kwpDot { background: var(--amber); animation: blink 1s infinite; }
 #kwpStrip.ks-ok    #kwpDot { background: var(--green); box-shadow: 0 0 4px var(--green); }
 #kwpStrip.ks-err   #kwpDot { background: var(--red); }
-#statusBar {
-  height: 22px;
-  background: var(--panel);
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  gap: 16px;
-  flex-shrink: 0;
+#kwpStrip.ks-sleep #kwpDot { background: var(--purple); }
+
+/* ── LAYOUT ── */
+#app { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+#tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--panel); flex-shrink: 0; }
+.tab {
+  flex: 1;
+  padding: 8px 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all .2s;
 }
-.sb-item { font-size: 10px; font-family: var(--font-mono); color: var(--muted); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.panel { display: none; flex: 1; overflow: hidden; }
+.panel.active { display: flex; flex-direction: column; }
+
+/* ── GAUGES ── */
+#pGauges {
+  padding: 8px;
+  overflow-y: auto;
+  flex-wrap: wrap;
+  flex-direction: row;
+  align-content: flex-start;
+  gap: 8px;
+  transition: opacity .4s;
+}
+#pGauges.stale { opacity: .45; }
+
+.gauge-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  flex: 0 0 calc(33.33% - 6px);
+}
+@media (max-width: 600px) { .gauge-wrap { flex: 0 0 calc(50% - 4px); } }
+
+.gauge-label { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #fff; margin-bottom: 2px; }
+.gauge-canvas { display: block; }
+.gauge-val { font-family: var(--font-mono); font-size: 16px; color: var(--accent); margin-top: -4px; letter-spacing: -0.5px; }
+.gauge-unit { font-size: 9px; color: #fff; margin-top: 1px; }
+
+/* ── FLAGS ── */
+#pFlags { padding: 12px; overflow-y: auto; flex-direction: column; gap: 10px; }
+.flags-header { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-family: var(--font-mono); }
+.flags-byte { display: flex; gap: 4px; margin-bottom: 12px; }
+.bit-box {
+  flex: 1; aspect-ratio: 1; border-radius: 4px; border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+  background: var(--dim); color: var(--muted); transition: all .3s;
+}
+.bit-box.set { background: rgba(255,171,0,.15); border-color: var(--amber); color: var(--amber); }
+.flag-row {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--dim); transition: all .3s;
+  margin-bottom: 8px;
+}
+.flag-row.active { border-color: var(--amber); background: rgba(255,171,0,.07); }
+.flag-row.ok-row { border-color: var(--green); background: rgba(0,230,118,.07); }
+.flag-bit-indicator {
+  width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 10px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--muted);
+}
+.flag-bit-indicator.set { background: var(--amber); color: #000; border-color: var(--amber); font-weight: 700; }
+.flag-text { font-size: 13px; font-weight: 500; line-height: 1.3; }
+.flag-text small { display: block; font-size: 10px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+
+/* ── FAULTS ── */
+#pFaults { padding: 12px; overflow-y: auto; flex-direction: column; gap: 8px; }
+.faults-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.faults-meta { font-size: 10px; color: var(--muted); font-family: var(--font-mono); }
+.btn-small {
+  font-family: var(--font-mono); font-size: 11px; padding: 4px 10px; border-radius: 6px;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer;
+}
+.btn-small:disabled { opacity: .35; cursor: default; }
+.no-faults { text-align: center; padding: 40px 20px; color: var(--green); font-size: 15px; font-family: var(--font-mono); letter-spacing: 2px; }
+.no-faults::before { content: "✓ "; }
+.fault-unknown { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; font-family: var(--font-mono); }
+.fault-card { background: rgba(255,61,61,.07); border: 1px solid rgba(255,61,61,.3); border-radius: 8px; padding: 10px 12px; }
+.fault-code { font-family: var(--font-mono); font-size: 13px; color: var(--red); font-weight: 700; }
+.fault-desc { font-size: 12px; color: var(--text); margin-top: 4px; line-height: 1.4; }
+.fault-elab { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: var(--font-mono); }
+.fault-note { font-size: 11px; color: var(--amber); font-family: var(--font-mono); }
+.sysinfo { margin-top: 14px; font-size: 10px; color: var(--muted); font-family: var(--font-mono); line-height: 1.6; }
+
+/* ── STATUS BAR ── */
+#statusBar {
+  height: 22px; background: var(--panel); border-top: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 10px; gap: 16px; flex-shrink: 0;
+}
+.sb-item { font-size: 10px; font-family: var(--font-mono); color: var(--muted); white-space: nowrap; }
 .sb-item span { color: var(--text); }
 </style>
 </head>
@@ -359,35 +259,21 @@ html, body {
 <div id="header">
   <h1>⬡ DIGIFANT</h1>
   <div class="hdr-right">
-
-    <!-- Indicadores de estado -->
     <div class="hdr-indicators">
-
-      <!-- BLE: bluetooth conectado al ESP32 -->
-      <span class="ind" id="indBle" title="BLE: sin conexión al ESP32">📡</span>
-
-      <!-- KWP: estado de conexión con la ECU por K-Line -->
-      <span class="ind" id="indKwp" title="K-Line: sin conexión con ECU">🔌</span>
-
-      <!-- Check engine: fallas registradas en la ECU -->
-      <span class="ind" id="indFault" title="Sin fallas registradas">⚠</span>
-
-      <!-- Afinación: alguna bandera de tuning activa -->
+      <span class="ind" id="indBle"    title="BLE: sin conexión al ESP32">📡</span>
+      <span class="ind" id="indKwp"    title="K-Line: sin conexión con ECU">🔌</span>
+      <span class="ind" id="indFault"  title="Sin fallas registradas">⚠</span>
       <span class="ind" id="indTuning" title="Condiciones de afinación OK">❄️</span>
-
     </div>
-
-    <!-- Pill BLE -->
     <div class="ble-pill">
       <div class="dot" id="dot"></div>
       <span id="statusTxt">Sin conexión BLE</span>
     </div>
-
-    <button id="btnConnect" onclick="toggleBLE()">Conectar</button>
+    <button id="btnConnect">Conectar</button>
   </div>
 </div>
 
-<!-- KWP STATUS STRIP — visible en todas las pestañas -->
+<!-- KWP STATUS STRIP -->
 <div id="kwpStrip">
   <div id="kwpDot"></div>
   <span id="kwpStripTxt">K-Line: esperando conexión BLE al ESP32…</span>
@@ -395,39 +281,30 @@ html, body {
 
 <!-- APP -->
 <div id="app">
-
-  <!-- TABS -->
   <div id="tabs">
-    <div class="tab active" onclick="showTab('pGauges',this)">Mediciones</div>
-    <div class="tab" onclick="showTab('pFlags',this)">Afinación</div>
-    <div class="tab" onclick="showTab('pFaults',this)" id="tabFaults">Fallas</div>
+    <div class="tab active" data-panel="pGauges">Mediciones</div>
+    <div class="tab" data-panel="pFlags">Afinación</div>
+    <div class="tab" data-panel="pFaults" id="tabFaults">Fallas</div>
   </div>
 
-  <!-- PANEL: GAUGES -->
-  <div class="panel active" id="pGauges">
-    <!-- se generan dinámicamente -->
-  </div>
+  <div class="panel active" id="pGauges"></div>
 
-  <!-- PANEL: FLAGS -->
   <div class="panel" id="pFlags">
     <div class="flags-header">Digital Code Afinación — Grupo 1 · Zona 4</div>
-
-    <div class="flags-byte" id="flagsByte">
-      <!-- 8 bits -->
-    </div>
-
+    <div class="flags-byte" id="flagsByte"></div>
     <div id="flagsList"></div>
   </div>
 
-  <!-- PANEL: FAULTS -->
   <div class="panel" id="pFaults">
-    <div id="faultsList">
-      <div class="no-faults">Sin fallas registradas</div>
+    <div class="faults-bar">
+      <span class="faults-meta" id="faultsMeta">Sin lectura todavía</span>
+      <button class="btn-small" id="btnFaults" disabled>Leer fallas ahora</button>
     </div>
+    <div id="faultsList"><div class="fault-unknown">Conectá con la ECU para leer las fallas</div></div>
+    <div class="sysinfo" id="sysInfo"></div>
   </div>
-
-
 </div>
+
 <div id="statusBar">
   <div class="sb-item">RPM <span id="sbRpm">—</span></div>
   <div class="sb-item">TEMP <span id="sbTemp">—</span></div>
@@ -436,397 +313,472 @@ html, body {
 </div>
 
 <script>
+'use strict';
 // ═══════════════════════════════════════════════════════════════════
-// INDICADORES DE ESTADO EN EL HEADER
+// PROTOCOLO (firmware v6)
+//   TX df180002 (notify): líneas JSON terminadas en \n, troceadas al MTU
+//      {"t":"s", kwp, f, up, bus, ign, rc, cf, learn, zz?, why?, fw}  estado (cada 2 s)
+//      {"t":"m", g, ...campos del grupo}                              mediciones parciales
+//      {"t":"f", ok, n, l:[[código, elab, desc, elabTxt], ...]}       fallas
+//      {"t":"i", pn, id}                                               identificación ECU
+//   RX df180004 (write): "H" = mandame todo · "F" = leer fallas ahora
 // ═══════════════════════════════════════════════════════════════════
-//
-// indBle    🔵  BLE conectado al ESP32
-// indKwp    🔌  K-Line / KWP1281 con la ECU
-// indFault  🔴  Check engine (fallas en la ECU)
-// indTuning ⚙️  Banderas de afinación activas
-//
-// KWP states enviados por el ESP32 en campo "kwp":
-//   0 = Desconectado / esperando
-//   1 = 5-baud init en progreso
-//   2 = Handshake KWP en progreso
-//   3 = Conectado y leyendo OK
-//   4 = Error / timeout
+const SVC = 'df180001-1234-1234-1234-000000000001';
+const TXC = 'df180002-1234-1234-1234-000000000001';
+const RXC = 'df180004-1234-1234-1234-000000000001';
+const DEVICE_NAME = 'Digifant-Monitor';
 
-const KWP_LABELS = [
-  'K-Line: sin conexión con ECU',
-  'K-Line: enviando 5-baud init…',
-  'K-Line: handshake KWP1281 en progreso…',
-  'K-Line: comunicación activa con ECU ✓',
-  'K-Line: error de comunicación — reintentando en 5s',
-];
+const KWP = { IDLE: 0, CONNECTING: 1, OK: 3, ERROR: 4, SLEEP: 5, BUS_LOW: 6 };
+const WHY = {
+  ecu_off:    'ECU apagada',
+  ecu_lost:   'la ECU dejó de responder',
+  no_ecu:     'la ECU no responde',
+  ign_off:    'contacto apagado',
+  probe_fail: 'sin ECU',
+};
 
-const KWP_STRIP_CLASS = ['', 'ks-busy', 'ks-busy', 'ks-ok', 'ks-err'];
+const $ = id => document.getElementById(id);
 
+// ═══════════════════════════════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════════════════════════════
+let dev = null, txChar = null, rxChar = null;
+let linkUp = false;          // GATT conectado y notificaciones activas
+let userDisc = true;         // el usuario no quiere conexión
+let reconnTimer = null, reconnTry = 0, connecting = false;
+let rxBuf = '';
+const dec = new TextDecoder();
+
+let kwpState = -1;
+let lastStatusAt = 0, lastMeasAt = 0;
+let ecuPN = '', fwVer = '';
+const live = {};
+
+// ═══════════════════════════════════════════════════════════════════
+// INDICADORES
+// ═══════════════════════════════════════════════════════════════════
 function setInd(id, active, pulse, tooltip) {
-  const el = document.getElementById(id);
+  const el = $(id);
   if (!el) return;
   el.classList.toggle('active', active);
-  el.classList.toggle('pulse',  pulse);
+  el.classList.toggle('pulse', pulse);
   if (tooltip) el.title = tooltip;
 }
 
-function updateIndicators(d) {
-  // ── KWP ──
-  const kwp     = d?.kwp ?? -1;   // -1 = no hay campo kwp en el JSON
-  const kwpOk   = kwp === 3;
-  const kwpBusy = kwp === 1 || kwp === 2;
-  const kwpErr  = kwp === 4;
-  const kwpKnown = kwp >= 0 && kwp <= 4;
-
-  if (kwpKnown) {
-    const label = KWP_LABELS[kwp];
-    setInd('indKwp', true, kwpBusy, label);
-    const kwpEl = document.getElementById('indKwp');
-    if (kwpEl) {
-      if      (kwpOk)   kwpEl.style.filter = 'hue-rotate(100deg)';  // verde
-      else if (kwpBusy) kwpEl.style.filter = 'hue-rotate(30deg) brightness(1.4)'; // ámbar
-      else if (kwpErr)  kwpEl.style.filter = 'hue-rotate(180deg)';  // rojo
-      else              kwpEl.style.filter = '';
-    }
-    // Strip
-    const strip = document.getElementById('kwpStrip');
-    const stripTxt = document.getElementById('kwpStripTxt');
-    if (strip) {
-      strip.className = KWP_STRIP_CLASS[kwp] ? KWP_STRIP_CLASS[kwp] : '';
-    }
-    if (stripTxt) stripTxt.textContent = label;
-  }
-
-  // ── Check engine / Fallas ──
-  const faultCount = d?.faults ?? 0;
-  setInd('indFault',
-    faultCount > 0,
-    faultCount > 0,
-    faultCount > 0
-      ? `⚠ ${faultCount} falla(s) en la ECU — ver pestaña Fallas`
-      : 'Sin fallas registradas'
-  );
-  const escFlt = document.getElementById('indFault');
-  if (escFlt) escFlt.style.filter = faultCount > 0  ? "sepia(1) saturate(10000%) hue-rotate(-20deg) brightness(1)" : ''; // cambia el color del emoji de peligo 
-  
-  const tf = document.getElementById('tabFaults');
-  if (tf) tf.style.color = faultCount > 0 ? 'var(--amber)' : ''; // cambia el color del texto de la pestana de fallas
-
-  // ── Banderas de afinación ──
-  const flags = d?.flags ?? -1;
-  if (flags >= 0) {
-    setInd('indTuning',
-      flags !== 0,
-      false,
-      flags !== 0
-        ? `❄️ Afinación: ${d.flagDesc || 'bandera activa'}`
-        : 'Condiciones de afinación OK'
-    );
-  }
+function setBlePill(cls, txt) {
+  $('dot').className = 'dot ' + (cls || '');
+  $('statusTxt').textContent = txt;
 }
 
-function setBleIndicator(on) {
-  setInd('indBle', on, false,
-    on ? 'BLE: conectado al ESP32 ✓' : 'BLE: sin conexión al ESP32'
-  );
-  if (!on) {
-    // Al perder BLE, resetear strip
-    const strip = document.getElementById('kwpStrip');
-    const stripTxt = document.getElementById('kwpStripTxt');
-    if (strip) strip.className = '';
-    if (stripTxt) stripTxt.textContent = 'K-Line: sin conexión BLE al ESP32';
-    setInd('indKwp',    false, false, KWP_LABELS[0]);
-    setInd('indFault',  false, false, 'Sin fallas registradas');
-    setInd('indTuning', false, false, 'Condiciones de afinación OK');
+function setStrip(cls, txt) {
+  $('kwpStrip').className = cls || '';
+  $('kwpStripTxt').textContent = txt;
+}
+
+function updateButtons() {
+  const b = $('btnConnect');
+  const wantLink = !userDisc;
+  b.textContent = wantLink ? 'Desconectar' : 'Conectar';
+  b.classList.toggle('disc', wantLink);
+  $('btnFaults').disabled = !(linkUp && kwpState === KWP.OK && rxChar);
+}
+
+function applyStatus(s) {
+  lastStatusAt = Date.now();
+  kwpState = s.kwp;
+  if (s.fw) fwVer = s.fw;
+
+  const kwpEl = $('indKwp');
+  let tip = '', cls = '', txt = '';
+  switch (s.kwp) {
+    case KWP.OK:
+      cls = 'ks-ok';   txt = 'K-Line: comunicación activa con ECU ✓' + (ecuPN ? '  ·  ' + ecuPN : '');
+      tip = 'K-Line: comunicación activa con ECU'; kwpEl.style.filter = 'hue-rotate(100deg)';
+      break;
+    case KWP.CONNECTING:
+      cls = 'ks-busy'; txt = 'K-Line: 5-baud init + handshake con la ECU…';
+      tip = 'K-Line: conectando'; kwpEl.style.filter = 'hue-rotate(30deg) brightness(1.4)';
+      break;
+    case KWP.ERROR:
+      cls = 'ks-err';  txt = `K-Line: la ECU no responde — reintentando${s.cf ? ' (' + s.cf + ')' : ''}`;
+      tip = 'K-Line: error de comunicación'; kwpEl.style.filter = 'hue-rotate(180deg)';
+      break;
+    case KWP.BUS_LOW:
+      cls = 'ks-err';  txt = 'K-Line en 0 V: ECU apagada (¿contacto?) o línea a masa';
+      tip = 'K-Line en 0 V'; kwpEl.style.filter = 'hue-rotate(180deg)';
+      break;
+    case KWP.SLEEP:
+      cls = 'ks-sleep';
+      txt = `ESP32 en reposo${s.why ? ' (' + (WHY[s.why] || s.why) + ')' : ''} — se reconecta solo al poner contacto`;
+      tip = 'ESP32 en reposo'; kwpEl.style.filter = '';
+      break;
+    default:
+      cls = ''; txt = 'K-Line: esperando…'; tip = 'K-Line: esperando'; kwpEl.style.filter = '';
   }
+  setInd('indKwp', s.kwp !== KWP.SLEEP, s.kwp === KWP.CONNECTING, tip);
+  setStrip(cls, txt);
+
+  setFaultIndicator(s.f || 0);
+  if (s.kwp !== KWP.OK) $('pGauges').classList.add('stale');
+
+  $('sysInfo').textContent =
+    `Firmware ${fwVer || '?'}  ·  encendido hace ${fmtUptime(s.up)}  ·  reconexiones K-Line: ${s.rc ?? 0}` +
+    (s.ign === 1 ? '  ·  contacto: sí' : s.ign === 0 ? '  ·  contacto: no' : '') +
+    (s.learn ? '  ·  detección por K-Line aprendida' : '') +
+    (ecuPN ? `\nECU: ${ecuPN}` : '');
+  updateButtons();
+}
+
+function setFaultIndicator(n) {
+  setInd('indFault', n > 0, n > 0, n > 0 ? `⚠ ${n} falla(s) en la ECU — ver pestaña Fallas` : 'Sin fallas registradas');
+  $('indFault').style.filter = n > 0 ? 'sepia(1) saturate(10000%) hue-rotate(-20deg) brightness(1)' : '';
+  $('tabFaults').style.color = n > 0 ? 'var(--red)' : '';
+}
+
+function fmtUptime(sec) {
+  if (sec == null) return '?';
+  if (sec < 120) return sec + ' s';
+  if (sec < 7200) return Math.round(sec / 60) + ' min';
+  return (sec / 3600).toFixed(1) + ' h';
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// BLE CONFIG
+// BLE: conexión, reconexión automática y wake lock
 // ═══════════════════════════════════════════════════════════════════
-const SVC   = 'df180001-1234-1234-1234-000000000001';
-const MEAS  = 'df180002-1234-1234-1234-000000000001';
-const FAULT = 'df180003-1234-1234-1234-000000000001';
-
-let bleDevice, measChar, faultChar, connected = false;
-
-async function toggleBLE() {
-  if (connected) { bleDevice?.gatt?.disconnect(); return; }
-  setStatus('wait', 'Buscando ESP32…');
+async function onConnectButton() {
+  if (!userDisc) { userDisconnect(); return; }
   try {
-    bleDevice = await navigator.bluetooth.requestDevice({
-      filters: [{ name: 'Digifant-Monitor' }],
-      optionalServices: [SVC]
+    const d = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SVC] }, { name: DEVICE_NAME }],
+      optionalServices: [SVC],
     });
-    bleDevice.addEventListener('gattserverdisconnected', onDisc);
-    const server = await bleDevice.gatt.connect();
-    const svc    = await server.getPrimaryService(SVC);
-    measChar     = await svc.getCharacteristic(MEAS);
-    faultChar    = await svc.getCharacteristic(FAULT);
-    await measChar.startNotifications();
-    measChar.addEventListener('characteristicvaluechanged', onMeas);
-    await faultChar.startNotifications();
-    faultChar.addEventListener('characteristicvaluechanged', onFault);
-    connected = true;
-    setStatus('on', 'ESP32 conectado');
-    setBleIndicator(true);
-    // Mostrar KWP como "en espera" hasta recibir primer dato del ESP32
-    const strip = document.getElementById('kwpStrip');
-    const stripTxt = document.getElementById('kwpStripTxt');
-    if (strip) strip.className = 'ks-busy';
-    if (stripTxt) stripTxt.textContent = 'K-Line: esperando estado del ESP32…';
-    document.getElementById('btnConnect').textContent = 'Desconectar';
-    document.getElementById('btnConnect').classList.add('disc');
-  } catch(e) {
-    setStatus('err', e.message.substring(0, 28));
-    setTimeout(() => setStatus('', 'Sin conexión BLE'), 3000);
+    adoptDevice(d);
+    userDisc = false;
+    updateButtons();
+    reconnTry = 0;
+    await connectGatt();
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') return;  // el usuario cerró el selector
+    setBlePill('err', (e && e.message || 'Error').substring(0, 28));
+    if (!userDisc) scheduleReconnect();
   }
 }
 
-function onDisc() {
-  connected = false;
-  setStatus('', 'Sin conexión BLE');
-  setBleIndicator(false);
-  document.getElementById('btnConnect').textContent = 'Conectar';
-  document.getElementById('btnConnect').classList.remove('disc');
+function adoptDevice(d) {
+  if (dev === d) return;
+  if (dev) dev.removeEventListener('gattserverdisconnected', onGattDisconnected);
+  dev = d;
+  dev.addEventListener('gattserverdisconnected', onGattDisconnected);
 }
 
-function setStatus(cls, txt) {
-  document.getElementById('dot').className = 'dot ' + cls;
-  document.getElementById('statusTxt').textContent = txt;
+function withTimeout(p, ms) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// DATOS RECIBIDOS
-// ═══════════════════════════════════════════════════════════════════
-function onMeas(e) {
-  const txt = new TextDecoder().decode(e.target.value);
+async function connectGatt() {
+  if (!dev || connecting || linkUp) return;
+  connecting = true;
+  setBlePill('wait', reconnTry ? `Reconectando (${reconnTry})…` : 'Conectando…');
   try {
-    const d = JSON.parse(txt);
-    updateIndicators(d);
-    if (d.rpm !== undefined) {          // paquete completo de mediciones
-      updateGauges(d);
-      updateFlags(d.flags || 0);
-      updateStatusBar(d);
-      document.getElementById('sbTime').textContent = new Date().toLocaleTimeString();
+    const server = await withTimeout(dev.gatt.connect(), 12000);
+    const svc = await server.getPrimaryService(SVC);
+    const tx = await svc.getCharacteristic(TXC);
+    rxChar = await svc.getCharacteristic(RXC).catch(() => null);
+    if (txChar) txChar.removeEventListener('characteristicvaluechanged', onTx);
+    txChar = tx;
+    rxBuf = '';
+    txChar.addEventListener('characteristicvaluechanged', onTx);
+    await txChar.startNotifications();
+    linkUp = true;
+    reconnTry = 0;
+    setBlePill('on', 'ESP32 conectado');
+    setInd('indBle', true, false, 'BLE: conectado al ESP32 ✓');
+    setStrip('ks-busy', 'K-Line: esperando estado del ESP32…');
+    sendCmd('H');                       // pedir el estado completo
+    requestWakeLock();
+  } catch (e) {
+    try { dev.gatt.disconnect(); } catch (_) {}
+    linkUp = false;
+    if (!userDisc) scheduleReconnect();
+  } finally {
+    connecting = false;
+    updateButtons();
+  }
+}
+
+function onGattDisconnected() {
+  const wasUp = linkUp;
+  linkUp = false;
+  rxChar = null;
+  setInd('indBle', false, false, 'BLE: sin conexión al ESP32');
+  setInd('indKwp', false, false, 'K-Line: sin conexión con ECU');
+  setInd('indTuning', false, false, 'Condiciones de afinación OK');
+  $('pGauges').classList.add('stale');
+  if (userDisc) {
+    setBlePill('', 'Sin conexión BLE');
+    setStrip('', 'K-Line: sin conexión BLE al ESP32');
+  } else {
+    if (kwpState !== KWP.SLEEP) setStrip('ks-busy', 'BLE perdido — reconectando automáticamente…');
+    if (wasUp) reconnTry = 0;
+    scheduleReconnect();
+  }
+  updateButtons();
+}
+
+function scheduleReconnect() {
+  if (reconnTimer || userDisc || linkUp) return;
+  const delays = [400, 1000, 2000, 3000, 5000, 8000, 10000];
+  const d = delays[Math.min(reconnTry, delays.length - 1)];
+  reconnTry++;
+  setBlePill('wait', `Reconectando (${reconnTry})…`);
+  reconnTimer = setTimeout(async () => {
+    reconnTimer = null;
+    if (userDisc || linkUp) return;
+    if (document.hidden) return;        // se retoma al volver a la pestaña
+    await connectGatt();
+  }, d);
+}
+
+function userDisconnect() {
+  userDisc = true;
+  clearTimeout(reconnTimer); reconnTimer = null;
+  try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (_) {}
+  linkUp = false;
+  setBlePill('', 'Sin conexión BLE');
+  setStrip('', 'K-Line: sin conexión BLE al ESP32');
+  setInd('indBle', false, false, 'BLE: sin conexión al ESP32');
+  setInd('indKwp', false, false);
+  releaseWakeLock();
+  updateButtons();
+}
+
+async function sendCmd(c) {
+  if (!rxChar) return;
+  try {
+    const data = new TextEncoder().encode(c);
+    if (rxChar.writeValueWithoutResponse) await rxChar.writeValueWithoutResponse(data);
+    else await rxChar.writeValue(data);
+  } catch (_) {}
+}
+
+// Pantalla encendida mientras se usa el monitor: con la pantalla apagada
+// Android suspende la pestaña y la conexión BLE se cae.
+let wakeLock = null;
+async function requestWakeLock() {
+  try {
+    if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible' || userDisc) return;
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (_) {}
+}
+function releaseWakeLock() {
+  try { wakeLock && wakeLock.release(); } catch (_) {}
+  wakeLock = null;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  requestWakeLock();
+  if (!linkUp && dev && !userDisc && !reconnTimer && !connecting) { reconnTry = 0; scheduleReconnect(); }
+});
+
+// Si el navegador recuerda el permiso, reconectar solo al abrir la página
+async function tryRememberedDevice() {
+  if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+  try {
+    const list = await navigator.bluetooth.getDevices();
+    const d = list.find(x => x.name === DEVICE_NAME);
+    if (!d) return;
+    adoptDevice(d);
+    userDisc = false;
+    updateButtons();
+    if (d.watchAdvertisements) {
+      const onAdv = () => { d.removeEventListener('advertisementreceived', onAdv); if (!linkUp) connectGatt(); };
+      d.addEventListener('advertisementreceived', onAdv);
+      try { await d.watchAdvertisements(); } catch (_) { scheduleReconnect(); }
+      setBlePill('wait', 'Buscando ESP32…');
+    } else {
+      scheduleReconnect();
     }
-  } catch(_) {}
-}
-
-function onFault(e) {
-  const txt = new TextDecoder().decode(e.target.value);
-  try {
-    const d = JSON.parse(txt);
-    const faults = d.faults || [];
-    // Pasar faultCount al actualizador de indicadores
-    updateIndicators({ faults: faults.length });
-    updateFaults(faults);
-  } catch(_) {}
+  } catch (_) {}
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// CONFIGURACION DE RELOJES
+// RECEPCIÓN
+// ═══════════════════════════════════════════════════════════════════
+function onTx(e) {
+  rxBuf += dec.decode(e.target.value, { stream: true });
+  let i;
+  while ((i = rxBuf.indexOf('\n')) >= 0) {
+    const line = rxBuf.slice(0, i).trim();
+    rxBuf = rxBuf.slice(i + 1);
+    if (line) handleLine(line);
+  }
+  if (rxBuf.length > 8192) rxBuf = '';   // basura sin fin de línea
+}
+
+function handleLine(line) {
+  let d;
+  try { d = JSON.parse(line); } catch (_) { return; }
+  switch (d.t) {
+    case 's': applyStatus(d); break;
+    case 'm': applyMeas(d); break;
+    case 'f': applyFaults(d); break;
+    case 'i':
+      ecuPN = (d.pn || '').trim();
+      if (kwpState === KWP.OK) setStrip('ks-ok', 'K-Line: comunicación activa con ECU ✓' + (ecuPN ? '  ·  ' + ecuPN : ''));
+      break;
+  }
+}
+
+function applyMeas(d) {
+  lastMeasAt = Date.now();
+  Object.assign(live, d);
+  $('pGauges').classList.remove('stale');
+  updateGauges(d);
+  if (d.flags !== undefined) {
+    updateFlags(d.flags);
+    setInd('indTuning', d.flags !== 0, false,
+      d.flags !== 0 ? `❄️ Afinación: ${d.flagDesc || 'bandera activa'}` : 'Condiciones de afinación OK');
+  }
+  updateStatusBar();
+}
+
+// Datos viejos: atenuar relojes
+setInterval(() => {
+  const now = Date.now();
+  if (linkUp && kwpState === KWP.OK && now - lastMeasAt > 6000) $('pGauges').classList.add('stale');
+  if (linkUp && lastStatusAt && now - lastStatusAt > 7000) setStrip('ks-err', 'Sin noticias del ESP32…');
+}, 1000);
+
+// ═══════════════════════════════════════════════════════════════════
+// RELOJES
 // ═══════════════════════════════════════════════════════════════════
 const GAUGES = [
-  { key:'rpm',  label:'Motor RPM',     min:0,    max:6000, unit:'rpm',   color:'#00d4ff', zones:[{from:0,to:0.6,c:'#00e676'},{from:0.6,to:0.85,c:'#ffab00'},{from:0.85,to:1,c:'#ff3d3d'}] },
-  { key:'temp', label:'Temp. Motor',   min:0,    max:120,  unit:'°C',    color:'#ff7043', zones:[{from:0,to:0.6,c:'#00d4ff'},{from:0.6,to:0.9,c:'#00e676'},{from:0.9,to:1,c:'#ff3d3d'}] },
-  { key:'o2',   label:'Sonda Lambda',  min:0,    max:1.0,  unit:'V',     color:'#b388ff', zones:[{from:0,to:0.45,c:'#00d4ff'},{from:0.45,to:0.55,c:'#00e676'},{from:0.55,to:1,c:'#ffab00'}] },
-  { key:'inj',  label:'Inyección',     min:0,    max:10,   unit:'ms',    color:'#00e5ff', zones:[{from:0,to:0.5,c:'#00e676'},{from:0.5,to:0.8,c:'#ffab00'},{from:0.8,to:1,c:'#ff3d3d'}] },
-  { key:'volt', label:'Tensión',       min:10,   max:15,   unit:'V',     color:'#ffab00', zones:[{from:0,to:0.13,c:'#ff3d3d'},{from:0.13,to:0.8,c:'#00e676'},{from:0.8,to:1,c:'#ffab00'}] },
-  { key:'iat',  label:'Temp. Admisión',min:-20,  max:80,   unit:'°C',    color:'#80deea', zones:[{from:0,to:0.5,c:'#00d4ff'},{from:0.5,to:0.8,c:'#00e676'},{from:0.8,to:1,c:'#ff3d3d'}] },
-  { key:'idle', label:'Válvula Ralentí',min:0,  max:100,   unit:'mA',    color:'#a5d6a7', zones:[{from:0,to:1,c:'#00e676'}] },
-  { key:'load', label:'Carga Motor',   min:0,    max:100,  unit:'%',     color:'#ff8a65', zones:[{from:0,to:0.5,c:'#00e676'},{from:0.5,to:0.8,c:'#ffab00'},{from:0.8,to:1,c:'#ff3d3d'}] },
-  { key:'tps',  label:'Mariposa',      min:11,   max:103,  unit:'dig',   color:'#ce93d8', zones:[{from:0,to:1,c:'#b388ff'}] },
-  { key:'o2L',  label:'Aprend. Lambda',min:80,   max:140,  unit:'dig',   color:'#80cbc4', zones:[{from:0,to:0.35,c:'#ff3d3d'},{from:0.35,to:0.65,c:'#00e676'},{from:0.65,to:1,c:'#ff3d3d'}] },
-  { key:'baro', label:'Pres. Atm.',    min:900,  max:1050, unit:'hPa',   color:'#90caf9', zones:[{from:0,to:1,c:'#00d4ff'}] },
-  { key:'purge',label:'Válvula Purga', min:0,    max:100,  unit:'mA',    color:'#fff176', zones:[{from:0,to:1,c:'#ffab00'}] },
+  { key:'rpm',  label:'Motor RPM',      dec:0, min:0,   max:6000, unit:'rpm', color:'#00d4ff', zones:[{from:0,to:0.6,c:'#00e676'},{from:0.6,to:0.85,c:'#ffab00'},{from:0.85,to:1,c:'#ff3d3d'}] },
+  { key:'temp', label:'Temp. Motor',    dec:1, min:0,   max:120,  unit:'°C',  color:'#ff7043', zones:[{from:0,to:0.6,c:'#00d4ff'},{from:0.6,to:0.9,c:'#00e676'},{from:0.9,to:1,c:'#ff3d3d'}] },
+  { key:'o2',   label:'Sonda Lambda',   dec:3, min:0,   max:1.0,  unit:'V',   color:'#b388ff', zones:[{from:0,to:0.45,c:'#00d4ff'},{from:0.45,to:0.55,c:'#00e676'},{from:0.55,to:1,c:'#ffab00'}] },
+  { key:'inj',  label:'Inyección',      dec:2, min:0,   max:10,   unit:'ms',  color:'#00e5ff', zones:[{from:0,to:0.5,c:'#00e676'},{from:0.5,to:0.8,c:'#ffab00'},{from:0.8,to:1,c:'#ff3d3d'}] },
+  { key:'volt', label:'Tensión',        dec:2, min:10,  max:15,   unit:'V',   color:'#ffab00', zones:[{from:0,to:0.13,c:'#ff3d3d'},{from:0.13,to:0.8,c:'#00e676'},{from:0.8,to:1,c:'#ffab00'}] },
+  { key:'iat',  label:'Temp. Admisión', dec:1, min:-20, max:80,   unit:'°C',  color:'#80deea', zones:[{from:0,to:0.5,c:'#00d4ff'},{from:0.5,to:0.8,c:'#00e676'},{from:0.8,to:1,c:'#ff3d3d'}] },
+  { key:'idle', label:'Válvula Ralentí',dec:1, min:0,   max:100,  unit:'mA',  color:'#a5d6a7', zones:[{from:0,to:1,c:'#00e676'}] },
+  { key:'load', label:'Carga Motor',    dec:1, min:0,   max:100,  unit:'%',   color:'#ff8a65', zones:[{from:0,to:0.5,c:'#00e676'},{from:0.5,to:0.8,c:'#ffab00'},{from:0.8,to:1,c:'#ff3d3d'}] },
+  { key:'tps',  label:'Mariposa',       dec:1, min:11,  max:103,  unit:'dig', color:'#ce93d8', zones:[{from:0,to:1,c:'#b388ff'}] },
+  { key:'o2L',  label:'Aprend. Lambda', dec:1, min:80,  max:140,  unit:'dig', color:'#80cbc4', zones:[{from:0,to:0.35,c:'#ff3d3d'},{from:0.35,to:0.65,c:'#00e676'},{from:0.65,to:1,c:'#ff3d3d'}] },
+  { key:'baro', label:'Pres. Atm.',     dec:0, min:900, max:1050, unit:'hPa', color:'#90caf9', zones:[{from:0,to:1,c:'#00d4ff'}] },
+  { key:'purge',label:'Válvula Purga',  dec:1, min:0,   max:100,  unit:'mA',  color:'#fff176', zones:[{from:0,to:1,c:'#ffab00'}] },
 ];
 
-// Estado de distribución (arco histórico) por gauge
 const gaugeHistory = {};
 GAUGES.forEach(g => { gaugeHistory[g.key] = []; });
 
-// ═══════════════════════════════════════════════════════════════════
-// CONSTRUCCION INICIAL DE GAUGES
-// ═══════════════════════════════════════════════════════════════════
-const SIZE = 130; // canvas size px
+const SIZE = 130;
+const DPR = Math.min(window.devicePixelRatio || 1, 3);
 
 function buildGauges() {
-  const panel = document.getElementById('pGauges');
+  const panel = $('pGauges');
   GAUGES.forEach(g => {
     const wrap = document.createElement('div');
     wrap.className = 'gauge-wrap';
     wrap.innerHTML = `
       <div class="gauge-label">${g.label}</div>
-      <canvas class="gauge-canvas" id="gc_${g.key}" width="${SIZE}" height="${SIZE}"></canvas>
+      <canvas class="gauge-canvas" id="gc_${g.key}" width="${SIZE * DPR}" height="${SIZE * DPR}" style="width:${SIZE}px;height:${SIZE}px"></canvas>
       <div class="gauge-val" id="gv_${g.key}">—</div>
-      <div class="gauge-unit">${g.unit}</div>
-    `;
+      <div class="gauge-unit">${g.unit}</div>`;
     panel.appendChild(wrap);
     drawGauge(g.key, null);
   });
 }
 
-// ─── DIBUJAR GAUGE ──────────────────────────────────────────────────
-// Orden de capas (de fondo a frente):
-//   1. Arco de fondo oscuro        (radio R, grosor lw)
-//   2. Arco de zonas semitransparentes (mismo radio)
-//   3. Arco de valor activo        (radio R, grosor lw — NO tapa dots)
-//   4. Puntos de distribución      (radio R_DOT > R — siempre visibles)
-//   5. Marcas de escala
-//   6. Aguja + centro
 const START_A = Math.PI * 0.75;
 const END_A   = Math.PI * 2.25;
 
 function drawGauge(key, value) {
   const cfg = GAUGES.find(g => g.key === key);
-  if (!cfg) return;
-  const canvas = document.getElementById('gc_' + key);
-  if (!canvas) return;
+  const canvas = $('gc_' + key);
+  if (!cfg || !canvas) return;
   const ctx = canvas.getContext('2d');
-  const S  = SIZE;
-  const cx = S / 2, cy = S / 2;
-  const R      = S * 0.36;   // radio del arco principal
-  const lw     = S * 0.06;   // grosor del arco
-  const R_DOT  = R + lw * 0.95; // radio de los puntos, POR FUERA del arco
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const S = SIZE, cx = S / 2, cy = S / 2;
+  const R = S * 0.36, lw = S * 0.06, R_DOT = R + lw * 0.95;
+  const has = value !== null && value !== undefined && Number.isFinite(value);
 
   ctx.clearRect(0, 0, S, S);
 
-  // ── CAPA 1: arco de fondo ──
   ctx.beginPath();
   ctx.arc(cx, cy, R, START_A, END_A);
-  ctx.strokeStyle = '#1a2030';
-  ctx.lineWidth   = lw;
-  ctx.lineCap     = 'butt';
-  ctx.stroke();
+  ctx.strokeStyle = '#1a2030'; ctx.lineWidth = lw; ctx.lineCap = 'butt'; ctx.stroke();
 
-  // ── CAPA 2: zonas de color (fondo semitransparente) ──
   cfg.zones.forEach(z => {
-    const a1 = START_A + z.from * (END_A - START_A);
-    const a2 = START_A + z.to   * (END_A - START_A);
     ctx.beginPath();
-    ctx.arc(cx, cy, R, a1, a2);
-    ctx.strokeStyle = z.c + '28';
-    ctx.lineWidth   = lw;
-    ctx.lineCap     = 'butt';
-    ctx.stroke();
+    ctx.arc(cx, cy, R, START_A + z.from * (END_A - START_A), START_A + z.to * (END_A - START_A));
+    ctx.strokeStyle = z.c + '28'; ctx.lineWidth = lw; ctx.lineCap = 'butt'; ctx.stroke();
   });
 
-  // ── CAPA 3: arco de valor activo ──
-  let col = cfg.color;
-  let t   = 0;
-  let needleA = START_A;
-
-  if (value !== null && value !== undefined && value !== -999) {
-    t       = Math.min(Math.max((value - cfg.min) / (cfg.max - cfg.min), 0), 1);
+  let col = cfg.color, needleA = START_A;
+  if (has) {
+    const t = Math.min(Math.max((value - cfg.min) / (cfg.max - cfg.min), 0), 1);
     needleA = START_A + t * (END_A - START_A);
-    for (const z of cfg.zones) {
-      if (t >= z.from && t <= z.to) { col = z.c; break; }
-    }
+    for (const z of cfg.zones) { if (t >= z.from && t <= z.to) { col = z.c; break; } }
     ctx.beginPath();
     ctx.arc(cx, cy, R, START_A, needleA);
-    ctx.strokeStyle = col;
-    ctx.lineWidth   = lw;
-    ctx.lineCap     = 'round';
-    ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke();
   }
 
-  // ── CAPA 4: puntos de distribución histórica (radio exterior) ──
   const hist = gaugeHistory[key];
-  if (hist.length > 0) {
-    hist.forEach((v, idx) => {
-      const frac = Math.min(Math.max((v - cfg.min) / (cfg.max - cfg.min), 0), 1);
-      const a    = START_A + frac * (END_A - START_A);
-      // Opacidad creciente: puntos más recientes más visibles
-      const alpha = 0.25 + (idx / hist.length) * 0.65;
-      const dotX  = cx + R_DOT * Math.cos(a);
-      const dotY  = cy + R_DOT * Math.sin(a);
-      ctx.beginPath();
-      ctx.arc(dotX, dotY, lw * 0.22, 0, Math.PI * 2);
-      ctx.fillStyle = cfg.color + Math.round(alpha * 255).toString(16).padStart(2,'0');
-      ctx.fill();
-    });
-  }
+  hist.forEach((v, idx) => {
+    const frac = Math.min(Math.max((v - cfg.min) / (cfg.max - cfg.min), 0), 1);
+    const a = START_A + frac * (END_A - START_A);
+    const alpha = 0.25 + (idx / hist.length) * 0.65;
+    ctx.beginPath();
+    ctx.arc(cx + R_DOT * Math.cos(a), cy + R_DOT * Math.sin(a), lw * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = cfg.color + Math.round(alpha * 255).toString(16).padStart(2, '0');
+    ctx.fill();
+  });
 
-  // ── CAPA 5: marcas de escala + números ──
   for (let i = 0; i <= 4; i++) {
-    const a  = START_A + (i / 4) * (END_A - START_A);
-    const r1 = R - lw * 0.55;
-    const r2 = R - lw * 1.05;
+    const a = START_A + (i / 4) * (END_A - START_A);
+    const r1 = R - lw * 0.55, r2 = R - lw * 1.05;
     ctx.beginPath();
     ctx.moveTo(cx + r1 * Math.cos(a), cy + r1 * Math.sin(a));
     ctx.lineTo(cx + r2 * Math.cos(a), cy + r2 * Math.sin(a));
-    ctx.strokeStyle = '#3a4560';
-    ctx.lineWidth   = 1;
-    ctx.lineCap     = 'butt';
-    ctx.stroke();
+    ctx.strokeStyle = '#3a4560'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.stroke();
 
-    // Número de escala
-    const labelVal = cfg.min + (i / 4) * (cfg.max - cfg.min);
-    const labelStr = Math.abs(labelVal) >= 1000
-      ? (labelVal / 1000).toFixed(1) + 'k'
-      : Number.isInteger(labelVal) ? String(labelVal) : labelVal.toFixed(1);
+    const lv = cfg.min + (i / 4) * (cfg.max - cfg.min);
+    const ls = Math.abs(lv) >= 1000 ? (lv / 1000).toFixed(1) + 'k' : Number.isInteger(lv) ? String(lv) : lv.toFixed(1);
     const rTxt = R - lw * 1.75;
-    const tx = cx + rTxt * Math.cos(a);
-    const ty = cy + rTxt * Math.sin(a);
-    ctx.save();
     ctx.font = `bold ${Math.round(S * 0.072)}px monospace`;
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(labelStr, tx, ty);
-    ctx.restore();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ls, cx + rTxt * Math.cos(a), cy + rTxt * Math.sin(a));
   }
 
-  // ── CAPA 6: aguja + centro ──
-  if (value === null || value === undefined || value === -999) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, lw * 0.45, 0, Math.PI * 2);
-    ctx.fillStyle = '#1a2030';
-    ctx.fill();
+  if (!has) {
+    ctx.beginPath(); ctx.arc(cx, cy, lw * 0.45, 0, Math.PI * 2); ctx.fillStyle = '#1a2030'; ctx.fill();
     return;
   }
-
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(needleA);
-  ctx.beginPath();
-  ctx.moveTo(-R * 0.10, 0);
-  ctx.lineTo(R * 0.68, 0);
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth   = 1.5;
-  ctx.lineCap     = 'round';
-  ctx.stroke();
+  ctx.translate(cx, cy); ctx.rotate(needleA);
+  ctx.beginPath(); ctx.moveTo(-R * 0.10, 0); ctx.lineTo(R * 0.68, 0);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.stroke();
   ctx.restore();
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, lw * 0.45, 0, Math.PI * 2);
-  ctx.fillStyle = col;
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, lw * 0.45, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
 }
 
-// ─── ACTUALIZAR TODOS LOS GAUGES ────────────────────────────────────
 function updateGauges(d) {
   GAUGES.forEach(g => {
     const val = d[g.key];
-    if (val === undefined || val === null || val === -999) return;
-
-    // Actualizar historial (max 60 puntos)
-    gaugeHistory[g.key].push(val);
-    if (gaugeHistory[g.key].length > 60) gaugeHistory[g.key].shift();
-
+    if (typeof val !== 'number' || !Number.isFinite(val)) return;
+    const h = gaugeHistory[g.key];
+    h.push(val);
+    if (h.length > 60) h.shift();
     drawGauge(g.key, val);
-
-    const el = document.getElementById('gv_' + g.key);
-    if (el) {
-      const fmt = Number.isInteger(val) ? val : val.toFixed(2);
-      el.textContent = fmt;
-    }
+    const el = $('gv_' + g.key);
+    if (el) el.textContent = val.toFixed(g.dec);
   });
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// BANDERAS DE AFINACION
+// BANDERAS DE AFINACIÓN
 // ═══════════════════════════════════════════════════════════════════
 const FLAG_DEFS = [
   { bit:0, label:'Temperatura de motor no alcanzada',    detail:'Motor frío, esperar calentamiento' },
@@ -837,134 +789,150 @@ const FLAG_DEFS = [
 ];
 
 function buildFlags() {
-  // Bits
-  const byteEl = document.getElementById('flagsByte');
+  const byteEl = $('flagsByte');
   for (let i = 7; i >= 0; i--) {
     const b = document.createElement('div');
-    b.className = 'bit-box';
-    b.id = 'bit' + i;
-    b.textContent = '0';
+    b.className = 'bit-box'; b.id = 'bit' + i; b.textContent = '0';
     byteEl.appendChild(b);
   }
-
-  // Filas
-  const list = document.getElementById('flagsList');
+  const list = $('flagsList');
   FLAG_DEFS.forEach(f => {
     const row = document.createElement('div');
-    row.className = 'flag-row';
-    row.id = 'flagrow' + f.bit;
-    row.innerHTML = `
-      <div class="flag-bit-indicator" id="flagind${f.bit}">B${f.bit}</div>
-      <div class="flag-text">${f.label}<small>${f.detail}</small></div>
-    `;
+    row.className = 'flag-row'; row.id = 'flagrow' + f.bit;
+    row.innerHTML = `<div class="flag-bit-indicator" id="flagind${f.bit}">B${f.bit}</div>
+      <div class="flag-text">${f.label}<small>${f.detail}</small></div>`;
     list.appendChild(row);
   });
-
-  // Fila OK
   const ok = document.createElement('div');
-  ok.className = 'flag-row ok-row';
-  ok.id = 'flagOK';
-  ok.innerHTML = `
-    <div class="flag-bit-indicator" style="background:var(--green);color:#000;border-color:var(--green)">✓</div>
-    <div class="flag-text">Funcionamiento correcto<small>Todos los bits en cero — condiciones de afinación OK</small></div>
-  `;
+  ok.className = 'flag-row ok-row'; ok.id = 'flagOK';
+  ok.innerHTML = `<div class="flag-bit-indicator" style="background:var(--green);color:#000;border-color:var(--green)">✓</div>
+    <div class="flag-text">Funcionamiento correcto<small>Todos los bits en cero — condiciones de afinación OK</small></div>`;
   list.appendChild(ok);
 }
 
 function updateFlags(flags) {
-  // Bits visuales
   for (let i = 0; i < 8; i++) {
-    const el = document.getElementById('bit' + i);
-    if (!el) continue;
+    const el = $('bit' + i);
     const set = !!(flags & (1 << i));
     el.textContent = set ? '1' : '0';
     el.className = 'bit-box' + (set ? ' set' : '');
   }
-
-  // Filas
   FLAG_DEFS.forEach(f => {
     const set = !!(flags & (1 << f.bit));
-    const row = document.getElementById('flagrow' + f.bit);
-    const ind = document.getElementById('flagind' + f.bit);
-    if (row) row.className = 'flag-row' + (set ? ' active' : '');
-    if (ind) ind.className = 'flag-bit-indicator' + (set ? ' set' : '');
+    $('flagrow' + f.bit).className = 'flag-row' + (set ? ' active' : '');
+    $('flagind' + f.bit).className = 'flag-bit-indicator' + (set ? ' set' : '');
   });
-
-  const okRow = document.getElementById('flagOK');
-  if (okRow) okRow.style.display = (flags === 0) ? '' : 'none';
+  $('flagOK').style.display = flags === 0 ? '' : 'none';
 }
 
 // ═══════════════════════════════════════════════════════════════════
 // FALLAS
 // ═══════════════════════════════════════════════════════════════════
-
-// Tabla de descripciones locales (Digifant 043 906 022 E)
+// Descripciones locales (Digifant 043 906 022 E)
 const DTC_TABLE = {
-  515:  { msg:'Hall Sender G40 — circuito abierto o cortocircuito',   cause:'Cableado o parte defectuosa' },
+  515:  { msg:'Hall Sender G40 — circuito abierto o cortocircuito',       cause:'Cableado o parte defectuosa' },
   518:  { msg:'Posición Mariposa G88 — circuito abierto o cortocircuito', cause:'Cableado o parte defectuosa' },
-  519:  { msg:'Sensor Presión Admisión G71 — sin señal',              cause:'Sensor defectuoso, tubería a colector' },
-  522:  { msg:'Sensor Temperatura Motor G27 — circuito abierto',      cause:'Parte defectuosa o contactos oxidados' },
-  523:  { msg:'Sensor Temperatura Admisión G42',                      cause:'Cableado o parte defectuosa' },
-  525:  { msg:'Sonda Lambda G39 — sin señal',                         cause:'Cableado o parte defectuosa' },
-  532:  { msg:'Tensión de alimentación fuera de rango',               cause:'Debe ser 10-16 V' },
-  533:  { msg:'Control de ralentí demasiado alto/bajo',               cause:'Válvula N71; conector; fugas de aire' },
-  537:  { msg:'Regulación lambda fuera de rango',                     cause:'Sonda O2; fuga escape/admisión; inyector; válvula purga; presión combustible alta' },
-  561:  { msg:'Adaptación mezcla fuera de rango',                     cause:'Presión comb.; inyector; fuga admisión/escape; válvula purga abierta' },
-  69:   { msg:'Salida de ignición en cortocircuito',                  cause:'Revisar transformador N57' },
-  1247: { msg:'Válvula purga N80 — abierta o cortocircuito',          cause:'Cableado o parte defectuosa' },
-  1257: { msg:'Válvula estabilización ralentí N71 — cortocircuito',   cause:'Cableado o parte defectuosa' },
-  1259: { msg:'Relé bomba combustible J17 — cortocircuito positivo',  cause:'Cableado' },
-  65535:{ msg:'Unidad de control defectuosa',                         cause:'Reemplazar ECU J169' },
+  519:  { msg:'Sensor Presión Admisión G71 — sin señal',                  cause:'Sensor defectuoso, tubería a colector' },
+  522:  { msg:'Sensor Temperatura Motor G27 — circuito abierto',          cause:'Parte defectuosa o contactos oxidados' },
+  523:  { msg:'Sensor Temperatura Admisión G42',                          cause:'Cableado o parte defectuosa' },
+  525:  { msg:'Sonda Lambda G39 — sin señal',                             cause:'Cableado o parte defectuosa' },
+  532:  { msg:'Tensión de alimentación fuera de rango',                   cause:'Debe ser 10-16 V' },
+  533:  { msg:'Control de ralentí demasiado alto/bajo',                   cause:'Válvula N71; conector; fugas de aire' },
+  537:  { msg:'Regulación lambda fuera de rango',                         cause:'Sonda O2; fuga escape/admisión; inyector; válvula purga; presión combustible alta' },
+  561:  { msg:'Adaptación mezcla fuera de rango',                         cause:'Presión comb.; inyector; fuga admisión/escape; válvula purga abierta' },
+  69:   { msg:'Salida de ignición en cortocircuito',                      cause:'Revisar transformador N57' },
+  1247: { msg:'Válvula purga N80 — abierta o cortocircuito',              cause:'Cableado o parte defectuosa' },
+  1257: { msg:'Válvula estabilización ralentí N71 — cortocircuito',       cause:'Cableado o parte defectuosa' },
+  1259: { msg:'Relé bomba combustible J17 — cortocircuito positivo',      cause:'Cableado' },
+  65535:{ msg:'Unidad de control defectuosa',                             cause:'Reemplazar ECU J169' },
 };
 
-function updateFaults(faults) {
-  const list = document.getElementById('faultsList');
-  const tab  = document.getElementById('tabFaults');
+// Código de elaboración VAG (sin el bit 7 de "intermitente")
+const ELAB_ES = {
+  0x01:'Cortocircuito a positivo', 0x02:'Cortocircuito a masa', 0x03:'Sin señal', 0x04:'Falla mecánica',
+  0x05:'Entrada abierta', 0x06:'Señal demasiado alta', 0x07:'Señal demasiado baja',
+  0x08:'Límite de regulación superado', 0x09:'Límite de adaptación superado', 0x0A:'Límite de adaptación no alcanzado',
+  0x0B:'Límite de regulación no alcanzado', 0x0C:'Adaptación (mult.) superada', 0x0D:'Adaptación (mult.) no alcanzada',
+  0x0E:'Adaptación (aditiva) superada', 0x0F:'Adaptación (aditiva) no alcanzada', 0x10:'Señal fuera de especificación',
+  0x11:'Diferencia de regulación', 0x12:'Límite superior', 0x13:'Límite inferior', 0x14:'Falla en ajuste básico',
+  0x19:'Estado de interruptor desconocido', 0x1A:'Salida abierta', 0x1B:'Señal no plausible',
+  0x1C:'Cortocircuito a positivo', 0x1D:'Cortocircuito a masa', 0x1E:'Abierto o corto a positivo',
+  0x1F:'Abierto o corto a masa', 0x20:'Resistencia demasiado alta', 0x21:'Resistencia demasiado baja',
+  0x22:'Sin detalle', 0x24:'Circuito abierto', 0x25:'Defectuoso', 0x26:'Salida no conmuta o corto a positivo',
+  0x27:'Salida no conmuta o corto a masa', 0x28:'Corto con otra salida', 0x29:'Bloqueado o sin tensión',
+  0x2C:'Cortocircuito', 0x2D:'Conector', 0x2E:'Pérdida / fuga', 0x30:'Tensión de alimentación',
+  0x34:'Tensión de alimentación muy alta', 0x35:'Tensión de alimentación muy baja',
+};
 
-  list.innerHTML = '';
-
-  if (!faults || faults.length === 0) {
-    list.innerHTML = '<div class="no-faults">Sin fallas registradas</div>';
-    tab.style.color = '';
+function applyFaults(d) {
+  const meta = $('faultsMeta');
+  if (!d.ok) {
+    meta.innerHTML = '';
+    const s = document.createElement('span');
+    s.className = 'fault-note';
+    s.textContent = 'No se pudieron leer las fallas — se reintenta solo';
+    meta.appendChild(s);
     return;
   }
+  meta.textContent = `Última lectura: ${new Date().toLocaleTimeString()}`;
+  const list = $('faultsList');
+  list.innerHTML = '';
+  const faults = Array.isArray(d.l) ? d.l : [];
+  setFaultIndicator(d.n || faults.length);
 
-  tab.style.color = 'var(--red)';
-
-  faults.forEach(f => {
-    const local = DTC_TABLE[f.code];
-    const msg   = local ? local.msg   : (f.desc || 'Código desconocido');
-    const cause = local ? local.cause : '';
-
+  if (!faults.length) {
+    list.innerHTML = '<div class="no-faults">Sin fallas registradas</div>';
+    return;
+  }
+  faults.forEach(([code, elab, desc, etxt]) => {
+    const local = DTC_TABLE[code];
+    const ecode = elab & 0x7F;
+    const intermittent = (elab & 0x80) !== 0;
     const card = document.createElement('div');
     card.className = 'fault-card';
-    card.innerHTML = `
-      <div class="fault-code">DTC ${String(f.code).padStart(5,'0')}  elab:${f.elab.toString().padStart(3,'0')}</div>
-      <div class="fault-desc">${msg}</div>
-      ${cause ? `<div class="fault-elab">→ ${cause}</div>` : ''}
-    `;
+
+    const c = document.createElement('div');
+    c.className = 'fault-code';
+    c.textContent = `DTC ${String(code).padStart(5, '0')}   elab ${String(ecode).padStart(2, '0')}` + (intermittent ? '   · intermitente' : '');
+    const m = document.createElement('div');
+    m.className = 'fault-desc';
+    m.textContent = local ? local.msg : (desc || 'Código desconocido');
+    const e = document.createElement('div');
+    e.className = 'fault-elab';
+    const parts = [];
+    const et = ELAB_ES[ecode] || etxt;
+    if (et && et !== '-') parts.push(et);
+    if (local && local.cause) parts.push('→ ' + local.cause);
+    e.textContent = parts.join('   ');
+
+    card.append(c, m);
+    if (parts.length) card.append(e);
     list.appendChild(card);
   });
+  if (d.n > faults.length) {
+    const more = document.createElement('div');
+    more.className = 'fault-note';
+    more.textContent = `… y ${d.n - faults.length} más`;
+    list.appendChild(more);
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// STATUS BAR
+// STATUS BAR / TABS
 // ═══════════════════════════════════════════════════════════════════
-function updateStatusBar(d) {
-  document.getElementById('sbRpm').textContent  = d.rpm  !== undefined ? d.rpm + ' rpm' : '—';
-  document.getElementById('sbTemp').textContent = d.temp !== undefined ? d.temp.toFixed(0) + '°C' : '—';
-  document.getElementById('sbVolt').textContent = d.volt !== undefined ? d.volt.toFixed(1) + 'V' : '—';
+function updateStatusBar() {
+  $('sbRpm').textContent  = typeof live.rpm  === 'number' ? live.rpm + ' rpm' : '—';
+  $('sbTemp').textContent = typeof live.temp === 'number' ? live.temp.toFixed(0) + '°C' : '—';
+  $('sbVolt').textContent = typeof live.volt === 'number' ? live.volt.toFixed(1) + 'V' : '—';
+  $('sbTime').textContent = new Date().toLocaleTimeString();
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// TABS
-// ═══════════════════════════════════════════════════════════════════
-function showTab(id, el) {
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  el.classList.add('active');
-}
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  $(t.dataset.panel).classList.add('active');
+  t.classList.add('active');
+}));
 
 // ═══════════════════════════════════════════════════════════════════
 // INIT
@@ -972,27 +940,37 @@ function showTab(id, el) {
 buildGauges();
 buildFlags();
 updateFlags(0);
+$('btnConnect').addEventListener('click', onConnectButton);
+$('btnFaults').addEventListener('click', () => { sendCmd('F'); $('faultsMeta').textContent = 'Leyendo fallas…'; });
 
-// Verificar soporte BLE
 if (!navigator.bluetooth) {
-  document.getElementById('statusTxt').textContent = 'BLE no soportado';
-  document.getElementById('dot').className = 'dot err';
-  document.getElementById('btnConnect').disabled = true;
+  setBlePill('err', 'BLE no soportado');
+  $('btnConnect').disabled = true;
+  setStrip('ks-err', 'Este navegador no tiene Web Bluetooth (en Android usá Chrome; en iPhone, Bluefy)');
+} else {
+  tryRememberedDevice();
 }
 
-// Demo: simular datos si no hay BLE (descomenta para probar en PC)
-/*
-setInterval(() => {
-  const d = {
-    rpm: 800 + Math.random()*200, temp: 85+Math.random()*5,
-    o2: Math.random(), inj: 2.5+Math.random(), volt: 13.5+Math.random()*.5,
-    iat: 30+Math.random()*5, idle: 30+Math.random()*10, load: 20+Math.random()*5,
-    tps: 15+Math.random()*3, o2L: 110+Math.random()*10, baro: 1013,
-    purge: Math.random()*5, flags: Math.random()>.8?1:0, lDec:70, flagDesc:''
-  };
-  updateGauges(d); updateFlags(d.flags); updateStatusBar(d);
-}, 1000);
-*/
+// Demo sin ESP32: abrir la página con #demo
+if (location.hash === '#demo') {
+  let t = 0;
+  applyStatus({ t:'s', kwp:3, f:1, up:42, bus:1, ign:-1, rc:0, fw:'demo' });
+  handleLine('{"t":"i","pn":"043906022E","id":"DIGIFANT DEMO"}');
+  handleLine('{"t":"f","ok":1,"n":1,"l":[[522,36,"",""]]}');
+  setInterval(() => {
+    t++;
+    const g = [1,2,1,3,1,4,1,5,1,6][t % 10];
+    const r = Math.random;
+    const msgs = {
+      1: { rpm: Math.round(820 + r()*80), temp: +(86 + r()*3).toFixed(1), o2: +(0.1 + r()*0.8).toFixed(3), flags: r() > .9 ? 1 : 0 },
+      2: { inj: +(2.4 + r()*.4).toFixed(2), volt: +(13.8 + r()*.4).toFixed(2), iat: +(31 + r()*2).toFixed(1) },
+      3: { idle: +(30 + r()*8).toFixed(1) }, 4: { load: +(18 + r()*4).toFixed(1) },
+      5: { purge: +(r()*5).toFixed(1), baro: 1012 }, 6: { lDec: 70, o2L: +(110 + r()*6).toFixed(1), tps: +(15 + r()*2).toFixed(1) },
+    };
+    handleLine(JSON.stringify(Object.assign({ t:'m', g }, msgs[g])));
+    if (t % 4 === 0) applyStatus({ t:'s', kwp:3, f:1, up:42 + t, bus:1, ign:-1, rc:0, fw:'demo' });
+  }, 350);
+}
 </script>
 </body>
 </html>
